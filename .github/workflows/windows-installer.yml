@@ -1,4 +1,4 @@
-name: Tauri cross-platform installers
+name: Tauri Windows and Linux installers
 on:
   workflow_dispatch:
   push:
@@ -25,14 +25,6 @@ jobs:
             name: linux-x64
             bundles: deb,rpm,appimage
             target: x86_64-unknown-linux-gnu
-          - os: macos-15
-            name: macos-arm64
-            bundles: app,dmg
-            target: aarch64-apple-darwin
-          - os: macos-15-intel
-            name: macos-x64
-            bundles: app,dmg
-            target: x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +43,7 @@ jobs:
           cp novacode_ide.html frontend/index.html
           python -m pip install Pillow
           python installer/generate_icon.py
-          python -c "from PIL import Image; i=Image.open('installer/novacode.ico').convert('RGBA'); i.save('src-tauri/icons/128x128@2x.png'); i.resize((128,128), Image.Resampling.LANCZOS).save('src-tauri/icons/128x128.png'); i.resize((32,32), Image.Resampling.LANCZOS).save('src-tauri/icons/32x32.png'); i.save('src-tauri/icons/icon.icns')"
+          python -c "from PIL import Image; i=Image.open('installer/novacode.ico').convert('RGBA'); i.save('src-tauri/icons/128x128@2x.png'); i.resize((128,128), Image.Resampling.LANCZOS).save('src-tauri/icons/128x128.png'); i.resize((32,32), Image.Resampling.LANCZOS).save('src-tauri/icons/32x32.png')"
           cp installer/novacode.ico src-tauri/icons/icon.ico
       - name: Configure Rust target
         run: rustup target add ${{ matrix.target }}
@@ -80,5 +72,4 @@ jobs:
             src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
             src-tauri/target/${{ matrix.target }}/release/bundle/rpm/*.rpm
             src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
-            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
           if-no-files-found: error
