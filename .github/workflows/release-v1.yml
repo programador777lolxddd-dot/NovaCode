@@ -1,0 +1,41 @@
+name: Publish NovaCode v1.0.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: novacode-release-v1
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47710124959
+          pattern: NovaCode-*
+          path: packages
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          for ext in exe msi deb rpm AppImage; do
+            mapfile -d '' files < <(find packages -type f -name "*.$ext" -print0)
+            test "${#files[@]}" -eq 1
+            cp "${files[0]}" "release/NovaCode-1.0.0-x64.$ext"
+          done
+          (cd release && sha256sum NovaCode-* > SHA256SUMS.txt)
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create v1.0.0 release/* --target 32506a014168a566b8004ed36b2417b1931431f0 --title "NovaCode v1.0.0" --notes "Primera versión de NovaCode IDE con Tauri 2 y Rust. Licencia Apache 2.0. Windows x64: EXE (NSIS) y MSI. Linux x64: DEB, RPM y AppImage. Incluye iconos personalizados y mensaje de despedida en el desinstalador NSIS. Los paquetes no cuentan con firma digital de distribución. Se incluyen sumas SHA-256."
