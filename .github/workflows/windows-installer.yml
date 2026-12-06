@@ -1,4 +1,4 @@
-name: Windows Tauri installer
+name: Tauri cross-platform installers
 on:
   workflow_dispatch:
   push:
@@ -13,26 +13,72 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+            bundles: nsis,msi
+            target: x86_64-pc-windows-msvc
+          - os: ubuntu-22.04
+            name: linux-x64
+            bundles: deb,rpm,appimage
+            target: x86_64-unknown-linux-gnu
+          - os: macos-15
+            name: macos-arm64
+            bundles: app,dmg
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            name: macos-x64
+            bundles: app,dmg
+            target: x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Prepare frontend and icons
-        shell: pwsh
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
         run: |
-          New-Item -ItemType Directory -Force frontend, src-tauri/icons
-          Copy-Item novacode_ide.html frontend/index.html
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev
+      - name: Prepare frontend and icons
+        shell: bash
+        run: |
+          mkdir -p frontend src-tauri/icons
+          cp novacode_ide.html frontend/index.html
           python -m pip install Pillow
           python installer/generate_icon.py
-          Copy-Item installer/novacode.ico src-tauri/icons/icon.ico
-      - name: Install Rust Tauri CLI
-        run: cargo install tauri-cli --version "^2" --locked
-      - name: Build native desktop app and NSIS installer
-        run: cargo tauri build --bundles nsis
+          python -c "from PIL import Image; i=Image.open('installer/novacode.ico').convert('RGBA'); i.save('src-tauri/icons/128x128@2x.png'); i.resize((128,128), Image.Resampling.LANCZOS).save('src-tauri/icons/128x128.png'); i.resize((32,32), Image.Resampling.LANCZOS).save('src-tauri/icons/32x32.png'); i.save('src-tauri/icons/icon.icns')"
+          cp installer/novacode.ico src-tauri/icons/icon.ico
+      - name: Configure Rust target
+        run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.name }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-tauri*
+          key: tauri-cli-v2-${{ runner.os }}-${{ runner.arch }}
+      - name: Install Tauri CLI if not cached
+        shell: bash
+        run: |
+          if ! cargo tauri --version; then
+            cargo install tauri-cli --version "^2" --locked
+          fi
+      - name: Build with Tauri
+        run: cargo tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
       - uses: actions/upload-artifact@v4
         with:
-          name: NovaCode-Windows-Tauri
-          path: src-tauri/target/release/bundle/nsis/*.exe
+          name: NovaCode-${{ matrix.name }}
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
+            src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
+            src-tauri/target/${{ matrix.target }}/release/bundle/rpm/*.rpm
+            src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
           if-no-files-found: error
