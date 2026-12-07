@@ -1,0 +1,5 @@
+/frontend/
+/src-tauri/target/
+/src-tauri/icons/
+/installer/novacode.ico
+/dist/

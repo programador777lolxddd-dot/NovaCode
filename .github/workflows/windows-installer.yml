@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'novacode_ide.html'
+      - 'NovaCodeIDE.html'
       - 'LICENSE'
       - 'src-tauri/**'
       - 'installer/generate_icon.py'
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p frontend src-tauri/icons
-          cp novacode_ide.html frontend/index.html
+          cp NovaCodeIDE.html frontend/NovaCodeIDE.html
           python -m pip install Pillow==11.3.0
           python installer/generate_icon.py
       - name: Configure Rust target
