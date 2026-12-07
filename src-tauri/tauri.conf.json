@@ -17,8 +17,7 @@
     ],
     "security": {
       "csp": null
-    },
-    "withGlobalTauri": true
+    }
   },
   "bundle": {
     "active": true,
@@ -50,6 +49,7 @@
       }
     },
     "publisher": "PXIO",
-    "shortDescription": "NovaCode IDE — Editor de código abierto"
+    "shortDescription": "NovaCode IDE — Editor de código abierto",
+    "copyright": "NovaCode — Apache 2.0"
   }
 }
