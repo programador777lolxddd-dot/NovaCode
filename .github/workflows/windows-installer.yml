@@ -10,7 +10,7 @@ on:
       - 'installer/generate_icon.py'
       - '.github/workflows/windows-installer.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     strategy:
@@ -71,3 +71,24 @@ jobs:
             src-tauri/target/${{ matrix.target }}/release/bundle/rpm/*.rpm
             src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
           if-no-files-found: error
+
+
+  release:
+    name: Publish NovaCode v1.1.0 release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows and Linux installers
+        uses: actions/download-artifact@v5
+        with:
+          pattern: NovaCode-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.0
+          name: NovaCode v1.1.0
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: release-assets/**/*
