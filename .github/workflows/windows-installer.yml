@@ -27,8 +27,8 @@ jobs:
             target: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install Linux system dependencies
@@ -41,17 +41,15 @@ jobs:
         run: |
           mkdir -p frontend src-tauri/icons
           cp novacode_ide.html frontend/index.html
-          python -m pip install Pillow
+          python -m pip install Pillow==11.3.0
           python installer/generate_icon.py
-          python -c "from PIL import Image; i=Image.open('installer/novacode.ico').convert('RGBA'); i.save('src-tauri/icons/128x128@2x.png'); i.resize((128,128), Image.Resampling.LANCZOS).save('src-tauri/icons/128x128.png'); i.resize((32,32), Image.Resampling.LANCZOS).save('src-tauri/icons/32x32.png')"
-          cp installer/novacode.ico src-tauri/icons/icon.ico
       - name: Configure Rust target
         run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
           key: ${{ matrix.name }}
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: ~/.cargo/bin/cargo-tauri*
           key: tauri-cli-v2-${{ runner.os }}-${{ runner.arch }}
@@ -63,7 +61,7 @@ jobs:
           fi
       - name: Build with Tauri
         run: cargo tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: NovaCode-${{ matrix.name }}
           path: |

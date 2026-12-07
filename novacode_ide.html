@@ -706,7 +706,7 @@
       gitCommits: [],
       extensions: EXTENSIONS_DATA,
       terminalHistory: [
-        'NovaCode IDE Terminal v1.0 — Espacio de trabajo iniciado. Escribe "help" para ver comandos.'
+        'NovaCode IDE Terminal v1.1 — Espacio de trabajo iniciado. Escribe "help" para ver comandos.'
       ]
     };
 
@@ -786,6 +786,11 @@
       state.openTabs = [];
       state.activeFileId = null;
       state.autoDownloadOnClose = true;
+      // The installer preference is only used for a new workspace.
+      try {
+        const theme = await window.__TAURI__?.core?.invoke('installer_theme');
+        if (['dark', 'light', 'monokai', 'dracula'].includes(theme)) state.theme = theme;
+      } catch (e) { console.warn('Tema inicial no disponible:', e); }
     }
 
     function saveWorkspaceToStorage() {

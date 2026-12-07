@@ -1,6 +1,6 @@
 {
   "productName": "NovaCode",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "top.pxio.novacode",
   "build": {
     "frontendDist": "../frontend"
@@ -17,7 +17,8 @@
     ],
     "security": {
       "csp": null
-    }
+    },
+    "withGlobalTauri": true
   },
   "bundle": {
     "active": true,
@@ -43,8 +44,12 @@
         "languages": [
           "Spanish"
         ],
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "headerImage": "icons/installer-header.bmp",
+        "sidebarImage": "icons/installer-sidebar.bmp"
       }
-    }
+    },
+    "publisher": "PXIO",
+    "shortDescription": "NovaCode IDE — Editor de código abierto"
   }
 }
