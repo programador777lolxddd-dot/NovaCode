@@ -1,5 +1,5 @@
-name: Tauri Windows and Linux installers
-# Compile and publish NovaCode from the current main branch.
+name: NovaCode Desktop — Build & Release
+run-name: NovaCode v1.2.0 — Windows & Linux
 on:
   workflow_dispatch:
   push:
