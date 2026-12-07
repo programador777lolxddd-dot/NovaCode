@@ -97,9 +97,10 @@ jobs:
           set -euo pipefail
           version=$(jq -er '.version' src-tauri/tauri.conf.json)
           tag="v$version"
+          # Replace the existing release for this exact app version.
+          # This is useful for packaging-only corrections without changing the version.
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists. Bump the app version for a new release."
-            exit 0
+            gh release delete "$tag" --yes --cleanup-tag
           fi
           mkdir release
           for ext in exe msi deb rpm AppImage; do
