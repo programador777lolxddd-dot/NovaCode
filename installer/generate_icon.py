@@ -1,7 +1,9 @@
 from pathlib import Path
+import json
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["version"]
 ICONS = ROOT / "src-tauri" / "icons"
 ICONS.mkdir(parents=True, exist_ok=True)
 S = 1024
@@ -52,12 +54,12 @@ p,d = panel(150,57)
 small=icon.resize((40,40),Image.Resampling.LANCZOS)
 p.paste(small,(7,8),small)
 d.text((52,12),"NovaCode",font=font(13),fill="#f8fafc")
-d.text((52,31),"IDE 1.1.0",font=font(10),fill="#67e8f9")
+d.text((52,31),f"IDE {VERSION}",font=font(10),fill="#67e8f9")
 p.save(ICONS/"installer-header.bmp")
 p,d=panel(164,314)
 large=icon.resize((112,112),Image.Resampling.LANCZOS)
 p.paste(large,(26,45),large)
 d.text((82,178),"NovaCode",font=font(23),fill="#f8fafc",anchor="mm")
-d.text((82,204),"IDE 1.1.0",font=font(13),fill="#67e8f9",anchor="mm")
+d.text((82,204),f"IDE {VERSION}",font=font(13),fill="#67e8f9",anchor="mm")
 d.text((82,276),"Apache 2.0",font=font(12),fill="#cbd5e1",anchor="mm")
 p.save(ICONS/"installer-sidebar.bmp")

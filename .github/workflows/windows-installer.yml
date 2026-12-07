@@ -10,7 +10,10 @@ on:
       - 'installer/generate_icon.py'
       - '.github/workflows/windows-installer.yml'
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: novacode-build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     strategy:
@@ -72,23 +75,37 @@ jobs:
             src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
           if-no-files-found: error
 
-
   release:
-    name: Publish NovaCode v1.1.0 release
+    name: Publish versioned NovaCode release
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Download Windows and Linux installers
-        uses: actions/download-artifact@v5
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with:
           pattern: NovaCode-*
-          path: release-assets
-          merge-multiple: true
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.1.0
-          name: NovaCode v1.1.0
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: release-assets/**/*
+          path: packages
+      - name: Publish installers and checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' src-tauri/tauri.conf.json)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Bump the app version for a new release."
+            exit 0
+          fi
+          mkdir release
+          for ext in exe msi deb rpm AppImage; do
+            mapfile -d '' files < <(find packages -type f -name "*.$ext" -print0)
+            test "${#files[@]}" -eq 1
+            cp "${files[0]}" "release/NovaCode-$version-x64.$ext"
+          done
+          (cd release && sha256sum NovaCode-* > SHA256SUMS.txt)
+          gh release create "$tag" release/* --target "$GITHUB_SHA" --title "NovaCode $tag" --generate-notes
