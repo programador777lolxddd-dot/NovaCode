@@ -110,3 +110,5 @@ jobs:
           else
             gh release create "$tag" release/* --target "$GITHUB_SHA" --title "NovaCode $tag" --generate-notes
           fi
+
+# Restart v1.2.0 build after GitHub Actions incident.
