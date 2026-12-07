@@ -97,11 +97,6 @@ jobs:
           set -euo pipefail
           version=$(jq -er '.version' src-tauri/tauri.conf.json)
           tag="v$version"
-          # Replace the existing release for this exact app version.
-          # This is useful for packaging-only corrections without changing the version.
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release delete "$tag" --yes --cleanup-tag
-          fi
           mkdir release
           for ext in exe msi deb rpm AppImage; do
             mapfile -d '' files < <(find packages -type f -name "*.$ext" -print0)
@@ -109,4 +104,8 @@ jobs:
             cp "${files[0]}" "release/NovaCode-$version-x64.$ext"
           done
           (cd release && sha256sum NovaCode-* > SHA256SUMS.txt)
-          gh release create "$tag" release/* --target "$GITHUB_SHA" --title "NovaCode $tag" --generate-notes
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release/* --clobber
+          else
+            gh release create "$tag" release/* --target "$GITHUB_SHA" --title "NovaCode $tag" --generate-notes
+          fi

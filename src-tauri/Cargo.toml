@@ -1,6 +1,6 @@
 [package]
 name = "novacode"
-version = "1.1.1"
+version = "1.2.0"
 edition = "2021"
 license = "Apache-2.0"
 
@@ -9,3 +9,5 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+
+tauri-plugin-opener = "2.5.4"

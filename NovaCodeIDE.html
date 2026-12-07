@@ -266,6 +266,9 @@
         </div>
       </div>
 
+      <!-- Comprobación manual de actualizaciones -->
+      <button onclick="buscarActualizaciones()" class="px-2 py-1 rounded hover:bg-white/10 transition" style="color: var(--text-main);" title="Buscar actualizaciones de NovaCode">Actualizar</button>
+
       <!-- Menú Ejecutar -->
       <div class="relative">
         <button onclick="toggleMenu('menu-ejecutar', event)" class="px-2 py-1 rounded hover:bg-white/10 transition" style="color: var(--text-main);">Ejecutar</button>
@@ -1983,6 +1986,7 @@
     document.addEventListener('click', closeAllMenus);
 
     const COMMANDS = [
+      { label: 'NovaCode: Buscar actualizaciones', shortcut: '', action: () => buscarActualizaciones() },
       { label: 'Ejecutar: Ejecutar / Previsualizar archivo activo', shortcut: 'F5', action: () => runSmartAction() },
       { label: 'Archivo: Nuevo archivo...', shortcut: 'Ctrl+N', action: () => promptCreateFile() },
       { label: 'Archivo: Nueva carpeta...', shortcut: '', action: () => promptCreateFolder() },
@@ -1997,6 +2001,54 @@
       { label: 'Ver: Tema Dracula', shortcut: '', action: () => setTheme('dracula') },
       { label: 'Ver: Tema Nova Light+', shortcut: '', action: () => setTheme('light') }
     ];
+
+    let buscandoActualizaciones = false;
+
+    async function buscarActualizaciones() {
+      if (buscandoActualizaciones) return;
+      buscandoActualizaciones = true;
+      showToast('Buscando actualizaciones...');
+      try {
+        const invoke = window.__TAURI__?.core?.invoke;
+        const versionActual = invoke ? await invoke('nova_version') : '1.2.0';
+        const res = await fetch('https://api.github.com/repos/programador777lolxddd-dot/NovaCode/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(15000)
+        });
+        if (!res.ok) throw new Error('GitHub: HTTP ' + res.status);
+        const data = await res.json();
+        const actual = String(versionActual).match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+        const nueva = String(data.tag_name).match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+        if (!actual || !nueva) throw new Error('Versión no reconocida');
+        const av = actual.slice(1).map(Number);
+        const nv = nueva.slice(1).map(Number);
+        const idx = nv.findIndex((n,i) => n !== av[i]);
+        if (idx < 0 || nv[idx] < av[idx]) {
+          showToast('NovaCode ' + versionActual + ': no hay una versión más reciente.');
+          return;
+        }
+        openAppDialog({
+          title: 'Actualización disponible',
+          desc: 'NovaCode ' + nueva.slice(1).join('.') + ' está disponible. Tu versión: ' + versionActual + '. Abre GitHub para descargar e instalar manualmente el paquete de tu sistema.',
+          showInput: false,
+          confirmText: 'Abrir descargas',
+          onConfirm: async () => {
+            try {
+              if (invoke) await invoke('nova_open_releases');
+              else window.open('https://github.com/programador777lolxddd-dot/NovaCode/releases/latest', '_blank', 'noopener,noreferrer');
+            } catch (e) {
+              showToast('No se pudo abrir GitHub. Revisa las releases desde el navegador.');
+            }
+          }
+        });
+      } catch (e) {
+        console.warn('NovaCode updates:', e);
+        showToast('No se pudieron buscar actualizaciones. Inténtalo nuevamente.');
+      } finally {
+        buscandoActualizaciones = false;
+      }
+    }
 
     function openCommandPalette() {
       const modal = document.getElementById('command-palette-modal');
