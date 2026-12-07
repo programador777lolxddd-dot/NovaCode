@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaCode IDE</title>
+  <!-- Favicon SVG idéntico al logo -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='novaFavGrad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2306b6d4'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='32,6 56,20 56,44 32,58 8,44 8,20' fill='%230f172a' stroke='url(%23novaFavGrad)' stroke-width='5'/%3E%3Cpolyline points='24,24 16,32 24,40' fill='none' stroke='%2322d3ee' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolyline points='40,24 48,32 40,40' fill='none' stroke='%23a78bfa' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- JSZip para importar y exportar proyectos .zip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Monaco Editor Loader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+
+  <style>
+    :root {
+      --bg-titlebar: #161822;
+      --bg-activity: #1a1c28;
+      --bg-sidebar: #1e202e;
+      --bg-editor: #14161f;
+      --bg-tabs: #191b26;
+      --bg-tab-active: #14161f;
+      --bg-panel: #181a24;
+      --bg-status: #0891b2;
+      --bg-hover: #2a2d3d;
+      --bg-active-item: #2e3246;
+      --border-color: #2a2d3d;
+      --text-bright: #f8fafc;
+      --text-main: #cbd5e1;
+      --text-muted: #64748b;
+      --accent: #06b6d4;
+    }
+
+    [data-theme="light"] {
+      --bg-titlebar: #e2e8f0;
+      --bg-activity: #cbd5e1;
+      --bg-sidebar: #f1f5f9;
+      --bg-editor: #ffffff;
+      --bg-tabs: #e2e8f0;
+      --bg-tab-active: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-status: #0284c7;
+      --bg-hover: #e2e8f0;
+      --bg-active-item: #cbd5e1;
+      --border-color: #cbd5e1;
+      --text-bright: #0f172a;
+      --text-main: #334155;
+      --text-muted: #64748b;
+    }
+
+    [data-theme="monokai"] {
+      --bg-titlebar: #1e1f1c;
+      --bg-activity: #22231e;
+      --bg-sidebar: #272822;
+      --bg-editor: #272822;
+      --bg-tabs: #1e1f1c;
+      --bg-tab-active: #272822;
+      --bg-panel: #1e1f1c;
+      --bg-status: #a6e22e;
+      --bg-hover: #3e3d32;
+      --bg-active-item: #49483e;
+      --border-color: #3e3d32;
+      --text-bright: #f8f8f2;
+      --text-main: #cfcfc2;
+      --text-muted: #75715e;
+      --accent: #a6e22e;
+    }
+
+    [data-theme="dracula"] {
+      --bg-titlebar: #191a21;
+      --bg-activity: #21222c;
+      --bg-sidebar: #21222c;
+      --bg-editor: #282a36;
+      --bg-tabs: #191a21;
+      --bg-tab-active: #282a36;
+      --bg-panel: #21222c;
+      --bg-status: #bd93f9;
+      --bg-hover: #44475a;
+      --bg-active-item: #44475a;
+      --border-color: #44475a;
+      --text-bright: #f8f8f2;
+      --text-main: #e2e8f0;
+      --text-muted: #6272a4;
+      --accent: #ff79c6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-editor);
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    .resizer-v {
+      width: 4px;
+      cursor: col-resize;
+      background: transparent;
+      transition: background 0.15s;
+      z-index: 20;
+    }
+    .resizer-v:hover, .resizer-v.active {
+      background: var(--accent);
+    }
+
+    .resizer-h {
+      height: 4px;
+      cursor: row-resize;
+      background: transparent;
+      transition: background 0.15s;
+      z-index: 20;
+    }
+    .resizer-h:hover, .resizer-h.active {
+      background: var(--accent);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Inputs ocultos para importar archivos locales y paquetes .ZIP -->
+  <input id="local-file-importer" type="file" multiple class="hidden" onchange="handleLocalFileImport(event)" />
+  <input id="zip-file-importer" type="file" accept=".zip,application/zip" class="hidden" onchange="handleZipFileImport(event)" />
+
+  <!-- 1. BARRA DE TÍTULO (TITLE BAR) -->
+  <header class="h-9 flex items-center justify-between px-3 border-b text-xs shrink-0 relative z-40"
+          style="background-color: var(--bg-titlebar); border-color: var(--border-color);">
+    <!-- Izquierda: Logo NovaCode + Menús -->
+    <div class="flex items-center space-x-2">
+      <div class="flex items-center space-x-2 pr-2">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="novaTitleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#06b6d4"/>
+              <stop offset="100%" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+          <polygon points="32,6 56,20 56,44 32,58 8,44 8,20" fill="none" stroke="url(#novaTitleGrad)" stroke-width="5"/>
+          <polyline points="24,24 16,32 24,40" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="40,24 48,32 40,40" fill="none" stroke="#a78bfa" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="font-bold tracking-wide bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent">NovaCode IDE</span>
+      </div>
+
+      <!-- Menú Archivo -->
+      <div class="relative">
+        <button onclick="toggleMenu('menu-archivo', event)" class="px-2 py-1 rounded hover:bg-white/10 transition" style="color: var(--text-main);">Archivo</button>
+        <div id="menu-archivo" class="hidden absolute left-0 top-full mt-1 w-64 rounded-lg shadow-2xl border py-1.5 z-50 text-xs"
+             style="background-color: var(--bg-sidebar); border-color: var(--border-color); color: var(--text-main);">
+          <button onclick="promptCreateFile(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Nuevo archivo...</span><span class="opacity-60">Ctrl+N</span>
+          </button>
+          <button onclick="promptCreateFolder(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Nueva carpeta...</span>
+          </button>
+          <div class="my-1 border-t" style="border-color: var(--border-color);"></div>
+          <button onclick="triggerLocalFileImport(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Importar archivo(s) desde PC...</span>
+          </button>
+          <button onclick="triggerZipFileImport(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Añadir archivos desde .ZIP...</span>
+          </button>
+          <div class="my-1 border-t" style="border-color: var(--border-color);"></div>
+          <button onclick="saveActiveFile(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Guardar</span><span class="opacity-60">Ctrl+S</span>
+          </button>
+          <button onclick="saveAllFiles(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Guardar todo</span>
+          </button>
+          <div class="my-1 border-t" style="border-color: var(--border-color);"></div>
+          <button onclick="downloadActiveFile(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Descargar archivo actual</span>
+          </button>
+          <button onclick="downloadModifiedFiles(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Descargar archivos modificados</span>
+          </button>
+          <button onclick="exportWorkspaceZip(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Exportar proyecto completo (.zip)</span>
+          </button>
+          <button onclick="exportWorkspaceJSON(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Exportar proyecto completo (.json)</span>
+          </button>
+          <div class="my-1 border-t" style="border-color: var(--border-color);"></div>
+          <button id="menu-autodownload-btn" onclick="toggleAutoDownloadOnClose(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Auto-descarga al cerrar: ACTIVADA</span>
+          </button>
+          <div class="my-1 border-t" style="border-color: var(--border-color);"></div>
+          <button onclick="clearWorkspacePrompt(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between text-red-400 hover:bg-red-600 hover:text-white">
+            <span>Vaciar espacio de trabajo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Menú Editar -->
+      <div class="relative hidden sm:block">
+        <button onclick="toggleMenu('menu-editar', event)" class="px-2 py-1 rounded hover:bg-white/10 transition" style="color: var(--text-main);">Editar</button>
+        <div id="menu-editar" class="hidden absolute left-0 top-full mt-1 w-56 rounded-lg shadow-2xl border py-1.5 z-50 text-xs"
+             style="background-color: var(--bg-sidebar); border-color: var(--border-color); color: var(--text-main);">
+          <button onclick="editorAction('undo'); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Deshacer</span><span class="opacity-60">Ctrl+Z</span>
+          </button>
+          <button onclick="editorAction('redo'); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Rehacer</span><span class="opacity-60">Ctrl+Y</span>
+          </button>
+          <div class="my-1 border-t" style="border-color: var(--border-color);"></div>
+          <button onclick="editorAction('find'); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Buscar en archivo</span><span class="opacity-60">Ctrl+F</span>
+          </button>
+          <button onclick="formatActiveDocument(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Dar formato al documento</span><span class="opacity-60">Shift+Alt+F</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Menú Ver -->
+      <div class="relative hidden sm:block">
+        <button onclick="toggleMenu('menu-ver', event)" class="px-2 py-1 rounded hover:bg-white/10 transition" style="color: var(--text-main);">Ver</button>
+        <div id="menu-ver" class="hidden absolute left-0 top-full mt-1 w-60 rounded-lg shadow-2xl border py-1.5 z-50 text-xs"
+             style="background-color: var(--bg-sidebar); border-color: var(--border-color); color: var(--text-main);">
+          <button onclick="openCommandPalette(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Paleta de comandos...</span><span class="opacity-60">F1</span>
+          </button>
+          <button onclick="toggleSidebar(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Mostrar / Ocultar barra lateral</span><span class="opacity-60">Ctrl+B</span>
+          </button>
+          <button onclick="toggleBottomPanel(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Mostrar / Ocultar panel inferior</span><span class="opacity-60">Ctrl+J</span>
+          </button>
+          <button onclick="toggleMinimap(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Alternar minimapa</span>
+          </button>
+          <div class="my-1 border-t" style="border-color: var(--border-color);"></div>
+          <button onclick="setTheme('dark'); closeAllMenus()" class="w-full px-3 py-1.5 text-left hover:bg-cyan-600 hover:text-white">Tema: Nova Dark+</button>
+          <button onclick="setTheme('monokai'); closeAllMenus()" class="w-full px-3 py-1.5 text-left hover:bg-cyan-600 hover:text-white">Tema: Monokai</button>
+          <button onclick="setTheme('dracula'); closeAllMenus()" class="w-full px-3 py-1.5 text-left hover:bg-cyan-600 hover:text-white">Tema: Dracula</button>
+          <button onclick="setTheme('light'); closeAllMenus()" class="w-full px-3 py-1.5 text-left hover:bg-cyan-600 hover:text-white">Tema: Nova Light+</button>
+        </div>
+      </div>
+
+      <!-- Menú Ejecutar -->
+      <div class="relative">
+        <button onclick="toggleMenu('menu-ejecutar', event)" class="px-2 py-1 rounded hover:bg-white/10 transition" style="color: var(--text-main);">Ejecutar</button>
+        <div id="menu-ejecutar" class="hidden absolute left-0 top-full mt-1 w-64 rounded-lg shadow-2xl border py-1.5 z-50 text-xs"
+             style="background-color: var(--bg-sidebar); border-color: var(--border-color); color: var(--text-main);">
+          <button onclick="runSmartAction(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span id="menu-run-smart-label">Ejecutar / Previsualizar archivo</span><span class="opacity-60">F5</span>
+          </button>
+          <button onclick="toggleLivePreview(); closeAllMenus()" class="w-full px-3 py-1.5 text-left flex justify-between hover:bg-cyan-600 hover:text-white">
+            <span>Alternar Vista Previa dividida</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Centro: Buscador rápido (Command Palette trigger) -->
+    <button onclick="openCommandPalette()"
+            class="hidden md:flex items-center justify-between w-72 lg:w-96 px-3 py-1 rounded-md border text-xs transition hover:border-cyan-500/60"
+            style="background-color: var(--bg-editor); border-color: var(--border-color); color: var(--text-muted);">
+      <span class="flex items-center space-x-2">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-cyan-400"></i>
+        <span>NovaCode IDE — Buscar o ejecutar comando</span>
+      </span>
+      <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-white/5 border border-white/10">F1</kbd>
+    </button>
+
+    <!-- Derecha: Botón principal de ejecución -->
+    <div class="flex items-center space-x-2">
+      <button id="top-run-btn" onclick="runSmartAction()"
+              class="flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 shadow transition">
+        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+        <span id="top-run-label">Ejecutar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. CUERPO PRINCIPAL -->
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- BARRA DE ACTIVIDAD (ACTIVITY BAR) -->
+    <aside class="w-12 flex flex-col items-center justify-between py-2 border-r shrink-0 z-30"
+           style="background-color: var(--bg-activity); border-color: var(--border-color);">
+      <div class="flex flex-col items-center space-y-2 w-full">
+        <button id="act-explorer" onclick="selectActivityView('explorer')" title="Explorador (Ctrl+Shift+E)"
+                class="w-10 h-10 rounded-lg flex items-center justify-center relative text-cyan-400 bg-white/10 transition">
+          <i data-lucide="files" class="w-5 h-5"></i>
+        </button>
+
+        <button id="act-search" onclick="selectActivityView('search')" title="Buscar en archivos (Ctrl+Shift+F)"
+                class="w-10 h-10 rounded-lg flex items-center justify-center relative hover:bg-white/5 transition"
+                style="color: var(--text-muted);">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+
+        <button id="act-git" onclick="selectActivityView('git')" title="Control de código fuente"
+                class="w-10 h-10 rounded-lg flex items-center justify-center relative hover:bg-white/5 transition"
+                style="color: var(--text-muted);">
+          <i data-lucide="git-branch" class="w-5 h-5"></i>
+          <span id="git-badge" class="hidden absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-cyan-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <button id="act-extensions" onclick="selectActivityView('extensions')" title="Extensiones"
+                class="w-10 h-10 rounded-lg flex items-center justify-center relative hover:bg-white/5 transition"
+                style="color: var(--text-muted);">
+          <i data-lucide="blocks" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center space-y-2 w-full">
+        <button onclick="openCommandPalette()" title="Configuración y comandos"
+                class="w-10 h-10 rounded-lg flex items-center justify-center hover:bg-white/5 transition"
+                style="color: var(--text-muted);">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- BARRA LATERAL (SIDEBAR) -->
+    <aside id="sidebar" class="w-64 flex flex-col border-r shrink-0 overflow-hidden"
+           style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
+
+      <!-- VISTA: EXPLORADOR -->
+      <div id="view-explorer" class="flex flex-col h-full">
+        <div class="h-9 px-3 flex items-center justify-between border-b text-[11px] font-semibold tracking-wider uppercase shrink-0"
+             style="border-color: var(--border-color); color: var(--text-muted);">
+          <span>Explorador</span>
+          <div class="flex items-center space-x-1">
+            <button onclick="promptCreateFile()" title="Nuevo archivo" class="p-1 rounded hover:bg-white/10" style="color: var(--text-main);">
+              <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="promptCreateFolder()" title="Nueva carpeta" class="p-1 rounded hover:bg-white/10" style="color: var(--text-main);">
+              <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="triggerLocalFileImport()" title="Importar archivos desde PC" class="p-1 rounded hover:bg-white/10" style="color: var(--text-main);">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="triggerZipFileImport()" title="Añadir archivos desde .ZIP" class="p-1 rounded hover:bg-white/10" style="color: var(--text-main);">
+              <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="px-3 py-1.5 text-[11px] font-bold tracking-wide uppercase flex items-center justify-between border-b"
+             style="border-color: var(--border-color); color: var(--text-bright);">
+          <span>MI ESPACIO DE TRABAJO</span>
+          <span id="explorer-count" class="text-[10px] font-normal px-1.5 py-0.5 rounded bg-white/5" style="color: var(--text-muted);">0</span>
+        </div>
+
+        <div id="file-tree" class="flex-1 overflow-y-auto py-1 text-xs"></div>
+      </div>
+
+      <!-- VISTA: BUSCAR -->
+      <div id="view-search" class="hidden flex-col h-full">
+        <div class="h-9 px-3 flex items-center border-b text-[11px] font-semibold tracking-wider uppercase shrink-0"
+             style="border-color: var(--border-color); color: var(--text-muted);">
+          <span>Buscar en archivos</span>
+        </div>
+        <div class="p-3 space-y-2 border-b" style="border-color: var(--border-color);">
+          <input id="global-search-input" type="text" placeholder="Buscar texto en el proyecto..."
+                 oninput="performGlobalSearch()"
+                 class="w-full px-2.5 py-1.5 rounded border text-xs outline-none focus:border-cyan-500"
+                 style="background-color: var(--bg-editor); border-color: var(--border-color); color: var(--text-bright);" />
+        </div>
+        <div id="global-search-results" class="flex-1 overflow-y-auto p-2 text-xs space-y-1"></div>
+      </div>
+
+      <!-- VISTA: CONTROL DE CÓDIGO FUENTE (GIT) -->
+      <div id="view-git" class="hidden flex-col h-full">
+        <div class="h-9 px-3 flex items-center border-b text-[11px] font-semibold tracking-wider uppercase shrink-0"
+             style="border-color: var(--border-color); color: var(--text-muted);">
+          <span>Control de código fuente</span>
+        </div>
+        <div class="p-3 space-y-2 border-b" style="border-color: var(--border-color);">
+          <input id="git-commit-msg" type="text" placeholder="Mensaje de confirmación (Commit)..."
+                 class="w-full px-2.5 py-1.5 rounded border text-xs outline-none focus:border-cyan-500"
+                 style="background-color: var(--bg-editor); border-color: var(--border-color); color: var(--text-bright);" />
+          <button onclick="commitChanges()"
+                  class="w-full py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs transition">
+            Confirmar cambios (Commit)
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+          <div>
+            <div class="font-semibold mb-1.5" style="color: var(--text-bright);">Cambios pendientes (<span id="git-pending-count">0</span>)</div>
+            <div id="git-pending-list" class="space-y-1"></div>
+          </div>
+          <div>
+            <div class="font-semibold mb-1.5" style="color: var(--text-bright);">Historial de Commits</div>
+            <div id="git-history-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA: EXTENSIONES -->
+      <div id="view-extensions" class="hidden flex-col h-full">
+        <div class="h-9 px-3 flex items-center border-b text-[11px] font-semibold tracking-wider uppercase shrink-0"
+             style="border-color: var(--border-color); color: var(--text-muted);">
+          <span>Extensiones</span>
+        </div>
+        <div id="extensions-list" class="flex-1 overflow-y-auto p-2 space-y-2 text-xs"></div>
+      </div>
+    </aside>
+
+    <!-- RESIZER VERTICAL -->
+    <div id="sidebar-resizer" class="resizer-v"></div>
+
+    <!-- ÁREA CENTRAL (EDITOR + PREVIEW + PANEL INFERIOR) -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+
+      <!-- BARRA DE PESTAÑAS (TABS) -->
+      <div class="h-9 flex items-center justify-between border-b shrink-0 overflow-hidden"
+           style="background-color: var(--bg-tabs); border-color: var(--border-color);">
+        <div id="tabs-container" class="flex items-center h-full overflow-x-auto flex-1"></div>
+
+        <div class="flex items-center space-x-1 px-2 shrink-0">
+          <button id="editor-run-btn" onclick="runSmartAction()" title="Ejecutar o previsualizar archivo actual (F5)"
+                  class="px-2 py-1 rounded text-xs font-medium flex items-center space-x-1 hover:bg-white/10 transition text-cyan-400">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span id="editor-run-label">Ejecutar</span>
+          </button>
+          <button onclick="toggleLivePreview()" title="Dividir pantalla con Vista Previa"
+                  class="p-1.5 rounded hover:bg-white/10 transition" style="color: var(--text-main);">
+            <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- BREADCRUMBS -->
+      <div id="breadcrumbs" class="h-6 px-3 flex items-center space-x-1.5 text-[11px] border-b shrink-0"
+           style="background-color: var(--bg-editor); border-color: var(--border-color); color: var(--text-muted);">
+        <span>NovaCode IDE</span>
+      </div>
+
+      <!-- CONTENEDOR EDITOR + PREVIEW -->
+      <div class="flex-1 flex overflow-hidden relative">
+        <!-- Editor Monaco / Fallback -->
+        <div id="editor-wrapper" class="flex-1 h-full relative overflow-hidden">
+          <div id="monaco-container" class="w-full h-full"></div>
+          <textarea id="fallback-editor"
+                    class="hidden w-full h-full p-4 font-mono-code text-sm outline-none resize-none"
+                    style="background-color: var(--bg-editor); color: var(--text-bright);"
+                    spellcheck="false"></textarea>
+
+          <!-- PANTALLA DE BIENVENIDA (CUANDO NO HAY ARCHIVOS ABIERTOS) -->
+          <div id="welcome-screen" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10"
+               style="background-color: var(--bg-editor);">
+            <svg class="w-16 h-16 mb-4" viewBox="0 0 64 64">
+              <defs>
+                <linearGradient id="welcomeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#06b6d4"/>
+                  <stop offset="100%" stop-color="#8b5cf6"/>
+                </linearGradient>
+              </defs>
+              <polygon points="32,6 56,20 56,44 32,58 8,44 8,20" fill="none" stroke="url(#welcomeGrad)" stroke-width="4"/>
+              <polyline points="24,24 16,32 24,40" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="40,24 48,32 40,40" fill="none" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+
+            <h1 class="text-2xl font-bold mb-1 bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent">
+              NovaCode IDE
+            </h1>
+            <p class="text-xs max-w-md mb-6 leading-relaxed" style="color: var(--text-muted);">
+              Tu entorno de desarrollo web está vacío y listo. Todo lo que crees o modifiques se guarda automáticamente en tu navegador.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-md text-xs">
+              <button onclick="promptCreateFile()"
+                      class="p-3 rounded-lg border flex items-center justify-between hover:border-cyan-500/60 hover:bg-white/5 transition"
+                      style="border-color: var(--border-color); background-color: var(--bg-sidebar);">
+                <span class="flex items-center space-x-2 font-medium" style="color: var(--text-bright);">
+                  <i data-lucide="file-plus" class="w-4 h-4 text-cyan-400"></i>
+                  <span>Nuevo archivo...</span>
+                </span>
+                <span class="text-[10px]" style="color: var(--text-muted);">Ctrl+N</span>
+              </button>
+
+              <button onclick="promptCreateFolder()"
+                      class="p-3 rounded-lg border flex items-center justify-between hover:border-violet-500/60 hover:bg-white/5 transition"
+                      style="border-color: var(--border-color); background-color: var(--bg-sidebar);">
+                <span class="flex items-center space-x-2 font-medium" style="color: var(--text-bright);">
+                  <i data-lucide="folder-plus" class="w-4 h-4 text-violet-400"></i>
+                  <span>Nueva carpeta...</span>
+                </span>
+                <span class="text-[10px]" style="color: var(--text-muted);">Carpeta</span>
+              </button>
+
+              <button onclick="triggerLocalFileImport()"
+                      class="p-3 rounded-lg border flex items-center justify-between hover:border-emerald-500/60 hover:bg-white/5 transition"
+                      style="border-color: var(--border-color); background-color: var(--bg-sidebar);">
+                <span class="flex items-center space-x-2 font-medium" style="color: var(--text-bright);">
+                  <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i>
+                  <span>Importar archivo...</span>
+                </span>
+                <span class="text-[10px]" style="color: var(--text-muted);">PC</span>
+              </button>
+
+              <button onclick="triggerZipFileImport()"
+                      class="p-3 rounded-lg border flex items-center justify-between hover:border-amber-500/60 hover:bg-white/5 transition"
+                      style="border-color: var(--border-color); background-color: var(--bg-sidebar);">
+                <span class="flex items-center space-x-2 font-medium" style="color: var(--text-bright);">
+                  <i data-lucide="archive" class="w-4 h-4 text-amber-400"></i>
+                  <span>Añadir desde .ZIP...</span>
+                </span>
+                <span class="text-[10px]" style="color: var(--text-muted);">ZIP</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL DE VISTA PREVIA EN VIVO (LIVE PREVIEW) -->
+        <div id="preview-container" class="hidden w-1/2 h-full border-l flex flex-col bg-white"
+             style="border-color: var(--border-color);">
+          <div class="h-8 px-3 flex items-center justify-between border-b text-xs shrink-0"
+               style="background-color: var(--bg-tabs); border-color: var(--border-color); color: var(--text-main);">
+            <span id="preview-header-title" class="font-medium flex items-center space-x-1.5">
+              <i data-lucide="globe" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Vista Previa en Vivo</span>
+            </span>
+            <div class="flex items-center space-x-1">
+              <button onclick="refreshPreview()" title="Recargar vista previa" class="p-1 rounded hover:bg-white/10">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="toggleLivePreview(false)" title="Cerrar vista previa" class="p-1 rounded hover:bg-white/10">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <iframe id="preview-iframe" class="w-full flex-1 border-none bg-white" sandbox="allow-scripts allow-same-origin allow-modals"></iframe>
+        </div>
+      </div>
+
+      <!-- RESIZER HORIZONTAL -->
+      <div id="panel-resizer" class="resizer-h"></div>
+
+      <!-- PANEL INFERIOR (SALIDA / CONSOLA / TERMINAL) -->
+      <section id="bottom-panel" class="h-44 flex flex-col border-t shrink-0"
+               style="background-color: var(--bg-panel); border-color: var(--border-color);">
+        <div class="h-8 px-3 flex items-center justify-between border-b text-[11px] shrink-0"
+             style="border-color: var(--border-color);">
+          <div class="flex items-center space-x-4">
+            <button id="tab-btn-output" onclick="selectBottomTab('output')"
+                    class="py-1.5 border-b-2 border-cyan-400 font-semibold uppercase tracking-wider"
+                    style="color: var(--text-bright);">Salida / Consola</button>
+            <button id="tab-btn-terminal" onclick="selectBottomTab('terminal')"
+                    class="py-1.5 border-b-2 border-transparent uppercase tracking-wider hover:text-white transition"
+                    style="color: var(--text-muted);">Terminal</button>
+          </div>
+          <div class="flex items-center space-x-1">
+            <button onclick="clearBottomOutput()" title="Limpiar consola" class="p-1 rounded hover:bg-white/10" style="color: var(--text-muted);">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="toggleBottomPanel()" title="Ocultar panel" class="p-1 rounded hover:bg-white/10" style="color: var(--text-muted);">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Contenido Salida / Consola -->
+        <div id="panel-output" class="flex-1 overflow-y-auto p-3 font-mono-code text-xs space-y-1 select-text">
+          <div class="text-cyan-400">[NovaCode IDE] Listo. Persistencia automática activada.</div>
+        </div>
+
+        <!-- Contenido Terminal -->
+        <div id="panel-terminal" class="hidden flex-1 flex flex-col overflow-hidden p-3 font-mono-code text-xs select-text">
+          <div id="terminal-output" class="flex-1 overflow-y-auto space-y-1 mb-2"></div>
+          <div class="flex items-center space-x-2 shrink-0">
+            <span class="text-cyan-400 font-semibold">novacode@ide:~$</span>
+            <input id="terminal-input" type="text" placeholder="Escribe un comando (help, ls, cat, node, clear)..."
+                   onkeydown="handleTerminalCommand(event)"
+                   class="flex-1 bg-transparent outline-none" style="color: var(--text-bright);" />
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 3. BARRA DE ESTADO (STATUS BAR) -->
+  <footer class="h-6 px-3 flex items-center justify-between text-[11px] text-white shrink-0 select-none"
+          style="background-color: var(--bg-status);">
+    <div class="flex items-center space-x-3">
+      <span class="flex items-center space-x-1 font-medium">
+        <i data-lucide="git-branch" class="w-3 h-3"></i>
+        <span>main</span>
+      </span>
+      <span class="flex items-center space-x-1">
+        <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+        <span id="storage-status-text">Guardado</span>
+      </span>
+    </div>
+
+    <div class="flex items-center space-x-3">
+      <button id="status-autodownload-btn" onclick="toggleAutoDownloadOnClose()"
+              class="flex items-center space-x-1 px-2 py-0.5 rounded bg-black/25 hover:bg-black/40 font-medium transition"
+              title="Activa o desactiva la descarga automática de archivos modificados al cerrar la ventana">
+        <i data-lucide="download" class="w-3 h-3"></i>
+        <span id="status-autodownload-text">Auto-descarga al cerrar: SÍ</span>
+      </button>
+      <span id="status-cursor" class="hidden sm:inline hover:bg-white/15 px-1.5 py-0.5 rounded">Ln 1, Col 1</span>
+      <span class="hidden md:inline">UTF-8</span>
+      <span id="status-lang" class="uppercase font-medium">Texto plano</span>
+    </div>
+  </footer>
+
+  <!-- MODAL: PALETA DE COMANDOS -->
+  <div id="command-palette-modal" onclick="if(event.target===this) closeCommandPalette()"
+       class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-start justify-center pt-16 z-50 px-4">
+    <div class="w-full max-w-xl rounded-xl border shadow-2xl overflow-hidden"
+         style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
+      <div class="p-2.5 border-b flex items-center space-x-2" style="border-color: var(--border-color);">
+        <i data-lucide="terminal" class="w-4 h-4 text-cyan-400"></i>
+        <input id="command-palette-input" type="text" placeholder="Escribe un comando o acción..."
+               oninput="filterCommands()"
+               class="w-full bg-transparent text-sm outline-none" style="color: var(--text-bright);" />
+      </div>
+      <div id="command-palette-list" class="max-h-72 overflow-y-auto py-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- MODAL INTEGRADO EN LA WEB (CREAR ARCHIVO / CARPETA / CONFIRMACIONES) -->
+  <div id="app-dialog-modal" onclick="if(event.target===this) closeAppDialog()"
+       class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 px-4">
+    <div class="w-full max-w-md rounded-xl border shadow-2xl overflow-hidden"
+         style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
+      <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+        <span id="app-dialog-title" class="text-xs font-semibold tracking-wide" style="color: var(--text-bright);">Título</span>
+        <button onclick="closeAppDialog()" class="p-1 rounded hover:bg-white/10" style="color: var(--text-muted);">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p id="app-dialog-desc" style="color: var(--text-main);"></p>
+        <input id="app-dialog-input" type="text"
+               onkeydown="if(event.key==='Enter') submitAppDialog(); else if(event.key==='Escape') closeAppDialog();"
+               class="w-full px-3 py-2 rounded-lg border text-xs outline-none focus:border-cyan-500"
+               style="background-color: var(--bg-editor); border-color: var(--border-color); color: var(--text-bright);" />
+      </div>
+      <div class="px-4 py-2.5 border-t flex items-center justify-end space-x-2 text-xs"
+           style="border-color: var(--border-color); background-color: var(--bg-titlebar);">
+        <button onclick="closeAppDialog()" class="px-3 py-1.5 rounded-md border hover:bg-white/5 transition"
+                style="border-color: var(--border-color); color: var(--text-main);">Cancelar</button>
+        <button id="app-dialog-confirm-btn" onclick="submitAppDialog()"
+                class="px-3.5 py-1.5 rounded-md font-semibold text-white bg-cyan-600 hover:bg-cyan-500 transition">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIÓN -->
+  <div id="toast-notification"
+       class="hidden fixed bottom-9 right-4 px-3.5 py-2 rounded-lg shadow-xl border text-xs font-medium z-50 transition-all"
+       style="background-color: var(--bg-sidebar); border-color: var(--accent); color: var(--text-bright);">
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. ESTADO INICIAL VACÍO Y PERSISTENCIA EN LOCALSTORAGE + INDEXEDDB
+       ========================================================================== */
+    const STORAGE_KEY = 'novacode_workspace_v2';
+    const IDB_NAME = 'NovaCodeWorkspaceDB';
+    const IDB_STORE = 'stateStore';
+
+    const EXTENSIONS_DATA = [
+      { id: 'prettier', name: 'Prettier - Code Formatter', author: 'Prettier', desc: 'Formateador de código automático para HTML, CSS, JS y JSON.', enabled: true, icon: 'sparkles' },
+      { id: 'liveserver', name: 'Nova Live Server', author: 'NovaCode Team', desc: 'Vista previa en vivo instantánea para aplicaciones web.', enabled: true, icon: 'radio' },
+      { id: 'python', name: 'Python Runner (Pyodide)', author: 'NovaCode Team', desc: 'Ejecución real de scripts Python en WebAssembly.', enabled: true, icon: 'terminal' },
+      { id: 'icons', name: 'Nova Prism Icons', author: 'NovaCode Design', desc: 'Iconos vectoriales por extensión de archivo en el explorador.', enabled: true, icon: 'folder-heart' }
+    ];
+
+    let state = {
+      files: [],
+      folders: [],
+      collapsedFolders: {},
+      openTabs: [],
+      activeFileId: null,
+      theme: 'dark',
+      minimap: true,
+      splitPreview: false,
+      autoDownloadOnClose: true,
+      gitCommits: [],
+      extensions: EXTENSIONS_DATA,
+      terminalHistory: [
+        'NovaCode IDE Terminal v1.0 — Espacio de trabajo iniciado. Escribe "help" para ver comandos.'
+      ]
+    };
+
+    let monacoEditor = null;
+    let useFallbackEditor = false;
+    let isUpdatingEditor = false;
+
+    /* ==========================================================================
+       2. CARGA Y GUARDADO AUTOMÁTICO BLINDADO (LOCALSTORAGE + INDEXEDDB)
+       ========================================================================== */
+    function openWorkspaceIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB no disponible'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function writeIDBState(snapshot) {
+      try {
+        const db = await openWorkspaceIDB();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(snapshot, 'workspace');
+      } catch (e) {}
+    }
+
+    async function readIDBState() {
+      try {
+        const db = await openWorkspaceIDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('workspace');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function loadWorkspace() {
+      let parsed = null;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('novacode_workspace_v1');
+        if (saved) parsed = JSON.parse(saved);
+      } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+      }
+
+      if (!parsed) {
+        parsed = await readIDBState();
+      }
+
+      if (parsed && typeof parsed === 'object') {
+        state.files = Array.isArray(parsed.files) ? parsed.files : [];
+        state.folders = Array.isArray(parsed.folders) ? parsed.folders : [];
+        state.collapsedFolders = parsed.collapsedFolders || {};
+        state.openTabs = Array.isArray(parsed.openTabs) ? parsed.openTabs.filter(id => state.files.some(f => f.id === id)) : [];
+        state.activeFileId = (parsed.activeFileId && state.files.some(f => f.id === parsed.activeFileId))
+          ? parsed.activeFileId
+          : (state.openTabs[0] || null);
+        state.theme = parsed.theme || 'dark';
+        state.minimap = typeof parsed.minimap === 'boolean' ? parsed.minimap : true;
+        state.autoDownloadOnClose = typeof parsed.autoDownloadOnClose === 'boolean' ? parsed.autoDownloadOnClose : true;
+        state.gitCommits = Array.isArray(parsed.gitCommits) ? parsed.gitCommits : [];
+        return;
+      }
+
+      state.files = [];
+      state.folders = [];
+      state.openTabs = [];
+      state.activeFileId = null;
+      state.autoDownloadOnClose = true;
+    }
+
+    function saveWorkspaceToStorage() {
+      const snapshot = {
+        files: state.files,
+        folders: state.folders,
+        collapsedFolders: state.collapsedFolders,
+        openTabs: state.openTabs,
+        activeFileId: state.activeFileId,
+        theme: state.theme,
+        minimap: state.minimap,
+        autoDownloadOnClose: state.autoDownloadOnClose,
+        gitCommits: state.gitCommits
+      };
+
+      const statusText = document.getElementById('storage-status-text');
+      if (statusText) statusText.textContent = 'Guardando...';
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (e) {
+        console.warn('Error al guardar en localStorage, respaldando en IndexedDB:', e);
+      }
+      writeIDBState(snapshot);
+
+      setTimeout(() => {
+        if (statusText) statusText.textContent = 'Guardado';
+      }, 180);
+    }
+
+    function updateAutoDownloadUI() {
+      const statusText = document.getElementById('status-autodownload-text');
+      const statusBtn = document.getElementById('status-autodownload-btn');
+      const menuBtn = document.getElementById('menu-autodownload-btn');
+
+      if (statusText) {
+        statusText.textContent = `Auto-descarga al cerrar: ${state.autoDownloadOnClose ? 'SÍ' : 'NO'}`;
+      }
+      if (statusBtn) {
+        statusBtn.style.opacity = state.autoDownloadOnClose ? '1' : '0.72';
+      }
+      if (menuBtn) {
+        menuBtn.innerHTML = `<span>Auto-descarga al cerrar: ${state.autoDownloadOnClose ? 'ACTIVADA' : 'DESACTIVADA'}</span>`;
+      }
+    }
+
+    function toggleAutoDownloadOnClose() {
+      state.autoDownloadOnClose = !state.autoDownloadOnClose;
+      updateAutoDownloadUI();
+      saveWorkspaceToStorage();
+      showToast(
+        state.autoDownloadOnClose
+          ? 'Auto-descarga al cerrar ACTIVADA: se descargarán tus archivos modificados al cerrar.'
+          : 'Auto-descarga al cerrar DESACTIVADA: puedes cerrar sin descargar archivos.'
+      );
+    }
+
+    function triggerDownloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function downloadModifiedFiles(resetModifiedFlag = true) {
+      const modifiedFiles = state.files.filter(f => f.modified);
+      if (modifiedFiles.length === 0) {
+        showToast('No hay archivos modificados pendientes.');
+        return;
+      }
+
+      if (modifiedFiles.length === 1) {
+        const f = modifiedFiles[0];
+        triggerDownloadBlob(new Blob([f.content], { type: 'text/plain;charset=utf-8' }), f.name);
+        showToast(`Descargado: ${f.name}`);
+      } else if (window.JSZip) {
+        const zip = new JSZip();
+        modifiedFiles.forEach(f => {
+          const fullPath = f.folder ? `${f.folder}/${f.name}` : f.name;
+          zip.file(fullPath, f.content);
+        });
+        const blob = await zip.generateAsync({ type: 'blob' });
+        triggerDownloadBlob(blob, `novacode-modificados-${Date.now()}.zip`);
+        showToast(`Descargados ${modifiedFiles.length} archivos modificados (.zip)`);
+      } else {
+        modifiedFiles.forEach(f => {
+          triggerDownloadBlob(new Blob([f.content], { type: 'text/plain;charset=utf-8' }), f.name);
+        });
+      }
+
+      if (resetModifiedFlag) {
+        modifiedFiles.forEach(f => f.modified = false);
+        renderTabs();
+        renderFileTree();
+        updateGitBadges();
+        saveWorkspaceToStorage();
+      }
+    }
+
+    // Descarga automática de archivos modificados al cerrar la pestaña o ventana en PC
+    window.addEventListener('beforeunload', (e) => {
+      saveWorkspaceToStorage();
+      if (!state.autoDownloadOnClose) return;
+
+      const modifiedFiles = state.files.filter(f => f.modified);
+      if (modifiedFiles.length === 0) return;
+
+      modifiedFiles.forEach(f => {
+        triggerDownloadBlob(new Blob([f.content], { type: 'text/plain;charset=utf-8' }), f.name);
+      });
+
+      e.preventDefault();
+      e.returnValue = 'Se están descargando tus archivos modificados.';
+    });
+
+    /* ==========================================================================
+       3. CONFIGURACIÓN DE MONACO EDITOR (CON FALLBACK)
+       ========================================================================== */
+    function initMonaco() {
+      if (typeof require === 'undefined') {
+        enableFallbackEditor();
+        return;
+      }
+
+      require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' } });
+      require(['vs/editor/editor.main'], function () {
+        const container = document.getElementById('monaco-container');
+        monacoEditor = monaco.editor.create(container, {
+          value: '',
+          language: 'plaintext',
+          theme: getMonacoTheme(state.theme),
+          automaticLayout: true,
+          fontSize: 14,
+          fontFamily: "'JetBrains Mono', monospace",
+          minimap: { enabled: state.minimap },
+          tabSize: 2,
+          wordWrap: 'on',
+          smoothScrolling: true,
+          cursorBlinking: 'smooth'
+        });
+
+        monacoEditor.onDidChangeModelContent(() => {
+          if (isUpdatingEditor || !state.activeFileId) return;
+          const file = state.files.find(f => f.id === state.activeFileId);
+          if (!file) return;
+          file.content = monacoEditor.getValue();
+          file.modified = true;
+          renderTabs();
+          renderFileTree();
+          updateGitBadges();
+          saveWorkspaceToStorage();
+          if (state.splitPreview && file.name.endsWith('.html')) {
+            refreshPreview();
+          }
+        });
+
+        monacoEditor.onDidChangeCursorPosition((e) => {
+          const cursorEl = document.getElementById('status-cursor');
+          if (cursorEl) {
+            cursorEl.textContent = `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
+          }
+        });
+
+        loadActiveFileInEditor();
+      }, function () {
+        enableFallbackEditor();
+      });
+    }
+
+    function enableFallbackEditor() {
+      useFallbackEditor = true;
+      document.getElementById('monaco-container').classList.add('hidden');
+      const fb = document.getElementById('fallback-editor');
+      fb.classList.remove('hidden');
+      fb.addEventListener('input', () => {
+        if (isUpdatingEditor || !state.activeFileId) return;
+        const file = state.files.find(f => f.id === state.activeFileId);
+        if (!file) return;
+        file.content = fb.value;
+        file.modified = true;
+        renderTabs();
+        renderFileTree();
+        updateGitBadges();
+        saveWorkspaceToStorage();
+      });
+      loadActiveFileInEditor();
+    }
+
+    function getMonacoTheme(themeName) {
+      if (themeName === 'light') return 'vs';
+      return 'vs-dark';
+    }
+
+    function getEditorValue() {
+      if (monacoEditor && !useFallbackEditor) return monacoEditor.getValue();
+      return document.getElementById('fallback-editor').value;
+    }
+
+    function setEditorValue(content, lang) {
+      isUpdatingEditor = true;
+      if (monacoEditor && !useFallbackEditor) {
+        const model = monacoEditor.getModel();
+        monaco.editor.setModelLanguage(model, lang || 'plaintext');
+        if (model.getValue() !== content) {
+          model.setValue(content);
+        }
+      } else {
+        document.getElementById('fallback-editor').value = content;
+      }
+      isUpdatingEditor = false;
+    }
+
+    /* ==========================================================================
+       4. GESTIÓN DE ARCHIVOS, CARPETAS E IMPORTACIÓN/EXPORTACIÓN .ZIP
+       ========================================================================== */
+    function detectLanguage(fileName) {
+      const ext = fileName.split('.').pop().toLowerCase();
+      const map = {
+        html: 'html', htm: 'html',
+        css: 'css', scss: 'scss',
+        js: 'javascript', jsx: 'javascript', mjs: 'javascript',
+        ts: 'typescript', tsx: 'typescript',
+        py: 'python',
+        json: 'json',
+        md: 'markdown',
+        xml: 'xml', svg: 'xml',
+        sql: 'sql',
+        sh: 'shell', bash: 'shell',
+        yml: 'yaml', yaml: 'yaml',
+        java: 'java', c: 'c', cpp: 'cpp', cs: 'csharp', php: 'php', go: 'go', rs: 'rust'
+      };
+      return map[ext] || 'plaintext';
+    }
+
+    function getFileIconColor(fileName) {
+      const ext = fileName.split('.').pop().toLowerCase();
+      if (ext === 'html') return 'text-orange-400';
+      if (ext === 'css') return 'text-sky-400';
+      if (ext === 'js' || ext === 'ts') return 'text-yellow-400';
+      if (ext === 'py') return 'text-emerald-400';
+      if (ext === 'json') return 'text-amber-300';
+      if (ext === 'md') return 'text-violet-400';
+      return 'text-slate-400';
+    }
+
+    let appDialogCallback = null;
+
+    function openAppDialog({ title, desc, placeholder = '', defaultValue = '', showInput = true, confirmText = 'Aceptar', danger = false, onConfirm }) {
+      const modal = document.getElementById('app-dialog-modal');
+      const titleEl = document.getElementById('app-dialog-title');
+      const descEl = document.getElementById('app-dialog-desc');
+      const inputEl = document.getElementById('app-dialog-input');
+      const confirmBtn = document.getElementById('app-dialog-confirm-btn');
+
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+      descEl.classList.toggle('hidden', !desc);
+
+      inputEl.classList.toggle('hidden', !showInput);
+      inputEl.placeholder = placeholder;
+      inputEl.value = defaultValue;
+
+      confirmBtn.textContent = confirmText;
+      confirmBtn.className = danger
+        ? 'px-3.5 py-1.5 rounded-md font-semibold text-white bg-red-600 hover:bg-red-500 transition'
+        : 'px-3.5 py-1.5 rounded-md font-semibold text-white bg-cyan-600 hover:bg-cyan-500 transition';
+
+      appDialogCallback = onConfirm;
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+
+      if (showInput) {
+        setTimeout(() => {
+          inputEl.focus();
+          inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+        }, 20);
+      } else {
+        setTimeout(() => confirmBtn.focus(), 20);
+      }
+    }
+
+    function closeAppDialog() {
+      document.getElementById('app-dialog-modal').classList.add('hidden');
+      appDialogCallback = null;
+    }
+
+    function submitAppDialog() {
+      const inputEl = document.getElementById('app-dialog-input');
+      const val = inputEl.value;
+      const cb = appDialogCallback;
+      closeAppDialog();
+      if (cb) cb(val);
+    }
+
+    function promptCreateFile(defaultFolder = '') {
+      openAppDialog({
+        title: 'Nuevo archivo',
+        desc: 'Escribe el nombre del archivo o ruta (ej. index.html, app.js, carpeta/script.py):',
+        placeholder: 'index.html',
+        defaultValue: defaultFolder ? `${defaultFolder}/` : '',
+        showInput: true,
+        confirmText: 'Crear archivo',
+        onConfirm: (raw) => {
+          if (!raw) return;
+          const clean = raw.trim().replace(/^\/+/, '');
+          if (!clean) return;
+
+          const parts = clean.split('/').filter(Boolean);
+          const fileName = parts.pop();
+          const folder = parts.join('/');
+
+          if (folder && !state.folders.includes(folder)) {
+            state.folders.push(folder);
+          }
+
+          const existing = state.files.find(f => f.name === fileName && f.folder === folder);
+          if (existing) {
+            openFile(existing.id);
+            return;
+          }
+
+          const newFile = {
+            id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name: fileName,
+            folder: folder,
+            language: detectLanguage(fileName),
+            modified: true,
+            content: ''
+          };
+
+          state.files.push(newFile);
+          renderFileTree();
+          openFile(newFile.id);
+          saveWorkspaceToStorage();
+        }
+      });
+    }
+
+    function promptCreateFolder() {
+      openAppDialog({
+        title: 'Nueva carpeta',
+        desc: 'Escribe el nombre de la carpeta que deseas crear:',
+        placeholder: 'src',
+        defaultValue: '',
+        showInput: true,
+        confirmText: 'Crear carpeta',
+        onConfirm: (raw) => {
+          if (!raw) return;
+          const clean = raw.trim().replace(/^\/+|\/+$/g, '');
+          if (!clean) return;
+          if (!state.folders.includes(clean)) {
+            state.folders.push(clean);
+            renderFileTree();
+            saveWorkspaceToStorage();
+            showToast(`Carpeta "${clean}" creada.`);
+          }
+        }
+      });
+    }
+
+    function deleteFile(fileId, e) {
+      if (e) e.stopPropagation();
+      const file = state.files.find(f => f.id === fileId);
+      if (!file) return;
+      openAppDialog({
+        title: 'Eliminar archivo',
+        desc: `¿Seguro que deseas eliminar "${file.name}"? Esta acción no se puede deshacer.`,
+        showInput: false,
+        confirmText: 'Eliminar',
+        danger: true,
+        onConfirm: () => {
+          state.files = state.files.filter(f => f.id !== fileId);
+          state.openTabs = state.openTabs.filter(id => id !== fileId);
+          if (state.activeFileId === fileId) {
+            state.activeFileId = state.openTabs[state.openTabs.length - 1] || null;
+          }
+          renderFileTree();
+          renderTabs();
+          loadActiveFileInEditor();
+          updateGitBadges();
+          saveWorkspaceToStorage();
+        }
+      });
+    }
+
+    function deleteFolder(folderName, e) {
+      if (e) e.stopPropagation();
+      openAppDialog({
+        title: 'Eliminar carpeta',
+        desc: `¿Seguro que deseas eliminar la carpeta "${folderName}" y todo su contenido?`,
+        showInput: false,
+        confirmText: 'Eliminar carpeta',
+        danger: true,
+        onConfirm: () => {
+          state.folders = state.folders.filter(fld => fld !== folderName && !fld.startsWith(folderName + '/'));
+          const removedIds = state.files.filter(f => f.folder === folderName || f.folder.startsWith(folderName + '/')).map(f => f.id);
+          state.files = state.files.filter(f => !removedIds.includes(f.id));
+          state.openTabs = state.openTabs.filter(id => !removedIds.includes(id));
+          if (removedIds.includes(state.activeFileId)) {
+            state.activeFileId = state.openTabs[state.openTabs.length - 1] || null;
+          }
+          renderFileTree();
+          renderTabs();
+          loadActiveFileInEditor();
+          updateGitBadges();
+          saveWorkspaceToStorage();
+        }
+      });
+    }
+
+    function openFile(fileId) {
+      const file = state.files.find(f => f.id === fileId);
+      if (!file) return;
+      if (!state.openTabs.includes(fileId)) {
+        state.openTabs.push(fileId);
+      }
+      state.activeFileId = fileId;
+      renderFileTree();
+      renderTabs();
+      loadActiveFileInEditor();
+      updateBreadcrumbs();
+      updateRunButtonUI();
+      saveWorkspaceToStorage();
+    }
+
+    function closeTab(fileId, e) {
+      if (e) e.stopPropagation();
+      state.openTabs = state.openTabs.filter(id => id !== fileId);
+      if (state.activeFileId === fileId) {
+        state.activeFileId = state.openTabs[state.openTabs.length - 1] || null;
+      }
+      renderTabs();
+      renderFileTree();
+      loadActiveFileInEditor();
+      updateBreadcrumbs();
+      updateRunButtonUI();
+      saveWorkspaceToStorage();
+    }
+
+    function loadActiveFileInEditor() {
+      const welcome = document.getElementById('welcome-screen');
+      const langStatus = document.getElementById('status-lang');
+
+      if (!state.activeFileId) {
+        welcome.classList.remove('hidden');
+        langStatus.textContent = 'Texto plano';
+        return;
+      }
+
+      const file = state.files.find(f => f.id === state.activeFileId);
+      if (!file) {
+        welcome.classList.remove('hidden');
+        return;
+      }
+
+      welcome.classList.add('hidden');
+      const lang = detectLanguage(file.name);
+      langStatus.textContent = lang;
+      setEditorValue(file.content, lang);
+      if (monacoEditor && !useFallbackEditor) monacoEditor.focus();
+    }
+
+    function triggerLocalFileImport() {
+      document.getElementById('local-file-importer').click();
+    }
+
+    function handleLocalFileImport(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      let processed = 0;
+      let firstId = null;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const existing = state.files.find(f => f.name === file.name && f.folder === '');
+          if (existing) {
+            existing.content = reader.result;
+            existing.modified = false;
+            if (!firstId) firstId = existing.id;
+          } else {
+            const newFile = {
+              id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              name: file.name,
+              folder: '',
+              language: detectLanguage(file.name),
+              modified: false,
+              content: reader.result
+            };
+            state.files.push(newFile);
+            if (!firstId) firstId = newFile.id;
+          }
+          processed++;
+          if (processed === files.length) {
+            renderFileTree();
+            saveWorkspaceToStorage();
+            if (firstId) openFile(firstId);
+            showToast(`${files.length} archivo(s) importado(s).`);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      event.target.value = '';
+    }
+
+    function triggerZipFileImport() {
+      document.getElementById('zip-file-importer').click();
+    }
+
+    async function handleZipFileImport(event) {
+      const zipFile = event.target.files && event.target.files[0];
+      if (!zipFile) return;
+
+      if (!window.JSZip) {
+        showToast('Librería JSZip no disponible.');
+        event.target.value = '';
+        return;
+      }
+
+      try {
+        const zip = await JSZip.loadAsync(zipFile);
+        const entries = Object.keys(zip.files);
+        let addedCount = 0;
+        let firstImportedId = null;
+
+        for (const entryPath of entries) {
+          const entry = zip.files[entryPath];
+          const cleanPath = entryPath.replace(/^\/+/, '');
+          if (!cleanPath || cleanPath.startsWith('__MACOSX/')) continue;
+
+          if (entry.dir) {
+            const folderName = cleanPath.replace(/\/+$/, '');
+            if (folderName && !state.folders.includes(folderName)) {
+              state.folders.push(folderName);
+            }
+          } else {
+            const parts = cleanPath.split('/').filter(Boolean);
+            const fileName = parts.pop();
+            const folder = parts.join('/');
+
+            if (folder && !state.folders.includes(folder)) {
+              state.folders.push(folder);
+            }
+
+            const content = await entry.async('string');
+            const existing = state.files.find(f => f.name === fileName && f.folder === folder);
+
+            if (existing) {
+              existing.content = content;
+              existing.modified = false;
+              if (!firstImportedId) firstImportedId = existing.id;
+            } else {
+              const newFile = {
+                id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                name: fileName,
+                folder: folder,
+                language: detectLanguage(fileName),
+                modified: false,
+                content: content
+              };
+              state.files.push(newFile);
+              if (!firstImportedId) firstImportedId = newFile.id;
+            }
+            addedCount++;
+          }
+        }
+
+        renderFileTree();
+        saveWorkspaceToStorage();
+        if (firstImportedId) openFile(firstImportedId);
+        showToast(`Se añadieron ${addedCount} archivo(s) desde "${zipFile.name}".`);
+      } catch (err) {
+        console.error('Error al importar ZIP:', err);
+        showToast('No se pudo leer el archivo .ZIP.');
+      }
+
+      event.target.value = '';
+    }
+
+    async function exportWorkspaceZip() {
+      if (state.files.length === 0 && state.folders.length === 0) {
+        showToast('El espacio de trabajo está vacío.');
+        return;
+      }
+      const zip = new JSZip();
+      state.folders.forEach(fld => zip.folder(fld));
+      state.files.forEach(f => {
+        const fullPath = f.folder ? `${f.folder}/${f.name}` : f.name;
+        zip.file(fullPath, f.content);
+      });
+      const blob = await zip.generateAsync({ type: 'blob' });
+      triggerDownloadBlob(blob, 'novacode-proyecto.zip');
+      showToast('Proyecto exportado en novacode-proyecto.zip');
+    }
+
+    function exportWorkspaceJSON() {
+      const blob = new Blob([JSON.stringify({ files: state.files, folders: state.folders }, null, 2)], { type: 'application/json' });
+      triggerDownloadBlob(blob, 'novacode-proyecto.json');
+      showToast('Proyecto exportado en novacode-proyecto.json');
+    }
+
+    function saveActiveFile() {
+      const file = state.files.find(f => f.id === state.activeFileId);
+      if (file) {
+        saveWorkspaceToStorage();
+        showToast(`Guardado en navegador: ${file.name}`);
+      }
+    }
+
+    function saveAllFiles() {
+      saveWorkspaceToStorage();
+      showToast('Todos los archivos guardados en el navegador.');
+    }
+
+    function downloadActiveFile() {
+      const file = state.files.find(f => f.id === state.activeFileId);
+      if (!file) {
+        showToast('No hay ningún archivo abierto.');
+        return;
+      }
+      triggerDownloadBlob(new Blob([file.content], { type: 'text/plain;charset=utf-8' }), file.name);
+      file.modified = false;
+      renderTabs();
+      renderFileTree();
+      saveWorkspaceToStorage();
+    }
+
+    function clearWorkspacePrompt() {
+      openAppDialog({
+        title: 'Vaciar espacio de trabajo',
+        desc: '¿Seguro que deseas eliminar todos los archivos y carpetas de tu espacio de trabajo?',
+        showInput: false,
+        confirmText: 'Vaciar todo',
+        danger: true,
+        onConfirm: () => {
+          state.files = [];
+          state.folders = [];
+          state.openTabs = [];
+          state.activeFileId = null;
+          renderFileTree();
+          renderTabs();
+          loadActiveFileInEditor();
+          updateGitBadges();
+          saveWorkspaceToStorage();
+          showToast('Espacio de trabajo vaciado.');
+        }
+      });
+    }
+
+    /* ==========================================================================
+       5. RENDERIZADO DEL ÁRBOL DE ARCHIVOS Y PESTAÑAS
+       ========================================================================== */
+    function renderFileTree() {
+      const tree = document.getElementById('file-tree');
+      const countEl = document.getElementById('explorer-count');
+      tree.innerHTML = '';
+      countEl.textContent = state.files.length;
+
+      if (state.folders.length === 0 && state.files.length === 0) {
+        tree.innerHTML = `
+          <div class="px-4 py-6 text-center space-y-2" style="color: var(--text-muted);">
+            <p class="text-[11px]">No hay archivos aún.</p>
+            <button onclick="promptCreateFile()" class="px-2.5 py-1 rounded bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30 text-[11px] font-medium">
+              + Crear primer archivo
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const sortedFolders = [...state.folders].sort();
+      sortedFolders.forEach(folder => {
+        const isCollapsed = !!state.collapsedFolders[folder];
+        const folderRow = document.createElement('div');
+        folderRow.className = 'group px-3 py-1 flex items-center justify-between cursor-pointer hover:bg-white/5';
+        folderRow.onclick = () => {
+          state.collapsedFolders[folder] = !state.collapsedFolders[folder];
+          renderFileTree();
+          saveWorkspaceToStorage();
+        };
+        folderRow.innerHTML = `
+          <div class="flex items-center space-x-1.5 truncate">
+            <i data-lucide="${isCollapsed ? 'chevron-right' : 'chevron-down'}" class="w-3.5 h-3.5 shrink-0 opacity-70"></i>
+            <i data-lucide="folder" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+            <span class="truncate font-medium" style="color: var(--text-bright);">${folder}</span>
+          </div>
+          <div class="hidden group-hover:flex items-center space-x-1">
+            <button onclick="event.stopPropagation(); promptCreateFile('${folder}')" title="Nuevo archivo en carpeta" class="p-0.5 rounded hover:bg-white/10">
+              <i data-lucide="file-plus" class="w-3 h-3"></i>
+            </button>
+            <button onclick="deleteFolder('${folder}', event)" title="Eliminar carpeta" class="p-0.5 rounded hover:bg-red-500/20 text-red-400">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `;
+        tree.appendChild(folderRow);
+
+        if (!isCollapsed) {
+          const folderFiles = state.files.filter(f => f.folder === folder).sort((a, b) => a.name.localeCompare(b.name));
+          folderFiles.forEach(file => tree.appendChild(createFileRowElement(file, true)));
+        }
+      });
+
+      const rootFiles = state.files.filter(f => !f.folder).sort((a, b) => a.name.localeCompare(b.name));
+      rootFiles.forEach(file => tree.appendChild(createFileRowElement(file, false)));
+
+      lucide.createIcons();
+    }
+
+    function createFileRowElement(file, indented) {
+      const isActive = file.id === state.activeFileId;
+      const row = document.createElement('div');
+      row.className = `group ${indented ? 'pl-7 pr-3' : 'px-3'} py-1 flex items-center justify-between cursor-pointer transition ${isActive ? 'bg-cyan-500/15 text-cyan-300' : 'hover:bg-white/5'}`;
+      row.onclick = () => openFile(file.id);
+      row.innerHTML = `
+        <div class="flex items-center space-x-1.5 truncate">
+          <i data-lucide="file-code" class="w-3.5 h-3.5 shrink-0 ${getFileIconColor(file.name)}"></i>
+          <span class="truncate">${file.name}</span>
+          ${file.modified ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" title="Modificado (se descargará al cerrar)"></span>' : ''}
+        </div>
+        <button onclick="deleteFile('${file.id}', event)" title="Eliminar archivo" class="hidden group-hover:block p-0.5 rounded hover:bg-red-500/20 text-red-400">
+          <i data-lucide="x" class="w-3 h-3"></i>
+        </button>
+      `;
+      return row;
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('tabs-container');
+      container.innerHTML = '';
+
+      state.openTabs.forEach(id => {
+        const file = state.files.find(f => f.id === id);
+        if (!file) return;
+        const isActive = id === state.activeFileId;
+        const tab = document.createElement('div');
+        tab.className = `h-full px-3 flex items-center space-x-2 border-r text-xs cursor-pointer shrink-0 transition ${isActive ? 'border-t-2 border-t-cyan-400 font-medium' : 'opacity-75 hover:opacity-100'}`;
+        tab.style.borderColor = 'var(--border-color)';
+        tab.style.backgroundColor = isActive ? 'var(--bg-tab-active)' : 'transparent';
+        tab.style.color = isActive ? 'var(--text-bright)' : 'var(--text-main)';
+        tab.onclick = () => openFile(id);
+        tab.innerHTML = `
+          <i data-lucide="file-code" class="w-3.5 h-3.5 ${getFileIconColor(file.name)}"></i>
+          <span>${file.name}</span>
+          ${file.modified ? '<span class="w-2 h-2 rounded-full bg-amber-400" title="Modificado"></span>' : ''}
+          <button onclick="closeTab('${id}', event)" class="p-0.5 rounded hover:bg-white/15">
+            <i data-lucide="x" class="w-3 h-3"></i>
+          </button>
+        `;
+        container.appendChild(tab);
+      });
+
+      lucide.createIcons();
+    }
+
+    function updateBreadcrumbs() {
+      const bc = document.getElementById('breadcrumbs');
+      const file = state.files.find(f => f.id === state.activeFileId);
+      if (!file) {
+        bc.innerHTML = '<span>NovaCode IDE</span>';
+        return;
+      }
+      bc.innerHTML = `
+        <span>NovaCode IDE</span>
+        ${file.folder ? `<span>›</span><span>${file.folder}</span>` : ''}
+        <span>›</span>
+        <span style="color: var(--text-bright);">${file.name}</span>
+      `;
+    }
+
+    /* ==========================================================================
+       6. MOTOR DE EJECUCIÓN INTELIGENTE MULTI-LENGUAJE
+       ========================================================================== */
+    function updateRunButtonUI() {
+      const file = state.files.find(f => f.id === state.activeFileId);
+      const topLabel = document.getElementById('top-run-label');
+      const edLabel = document.getElementById('editor-run-label');
+      const menuLabel = document.getElementById('menu-run-smart-label');
+
+      if (!file) {
+        topLabel.textContent = 'Ejecutar';
+        edLabel.textContent = 'Ejecutar';
+        menuLabel.textContent = 'Ejecutar / Previsualizar archivo';
+        return;
+      }
+
+      const ext = file.name.split('.').pop().toLowerCase();
+      const labels = {
+        html: 'Vista Previa HTML',
+        htm: 'Vista Previa HTML',
+        js: 'Ejecutar JS',
+        py: 'Ejecutar Python',
+        json: 'Validar JSON',
+        md: 'Vista Previa MD',
+        css: 'Analizar CSS'
+      };
+      const text = labels[ext] || 'Ejecutar';
+      topLabel.textContent = text;
+      edLabel.textContent = text;
+      menuLabel.textContent = text;
+    }
+
+    async function runSmartAction() {
+      const file = state.files.find(f => f.id === state.activeFileId);
+      if (!file) {
+        showToast('Abre o crea un archivo primero.');
+        return;
+      }
+
+      const ext = file.name.split('.').pop().toLowerCase();
+      document.getElementById('bottom-panel').classList.remove('hidden');
+      selectBottomTab('output');
+      appendOutput(`▶ Ejecutando ${file.name}...`, 'text-cyan-400');
+
+      if (ext === 'html' || ext === 'htm') {
+        toggleLivePreview(true);
+        refreshPreview();
+        appendOutput('Vista previa HTML renderizada.', 'text-emerald-400');
+      } else if (ext === 'js') {
+        executeJavaScript(file.content);
+      } else if (ext === 'py') {
+        await executePython(file.content);
+      } else if (ext === 'json') {
+        validateJSON(file.content);
+      } else if (ext === 'md') {
+        renderMarkdownPreview(file);
+      } else if (ext === 'css') {
+        analyzeCSS(file.content);
+      } else {
+        appendOutput(`Archivo ${file.name}: ${file.content.length} caracteres, ${file.content.split('\n').length} líneas.`, 'text-slate-300');
+      }
+    }
+
+    function executeJavaScript(code) {
+      const customConsole = {
+        log: (...args) => appendOutput(args.map(formatOutputArg).join(' '), 'text-emerald-300'),
+        info: (...args) => appendOutput(args.map(formatOutputArg).join(' '), 'text-cyan-300'),
+        warn: (...args) => appendOutput(args.map(formatOutputArg).join(' '), 'text-amber-300'),
+        error: (...args) => appendOutput(args.map(formatOutputArg).join(' '), 'text-red-400'),
+        table: (obj) => appendOutput(JSON.stringify(obj, null, 2), 'text-cyan-200')
+      };
+
+      try {
+        const fn = new Function('console', code);
+        const res = fn(customConsole);
+        if (res !== undefined) {
+          appendOutput(`↳ Retorno: ${formatOutputArg(res)}`, 'text-violet-300');
+        }
+      } catch (err) {
+        appendOutput(`Error de ejecución JS: ${err.message}`, 'text-red-400');
+      }
+    }
+
+    let pyodideReady = null;
+    async function executePython(code) {
+      try {
+        if (!pyodideReady) {
+          appendOutput('Cargando entorno Python (Pyodide WebAssembly)...', 'text-amber-300');
+          if (!window.loadPyodide) {
+            await new Promise((resolve, reject) => {
+              const s = document.createElement('script');
+              s.src = 'https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js';
+              s.onload = resolve;
+              s.onerror = reject;
+              document.head.appendChild(s);
+            });
+          }
+          pyodideReady = await loadPyodide();
+        }
+        pyodideReady.setStdout({ batched: (txt) => appendOutput(txt, 'text-emerald-300') });
+        pyodideReady.setStderr({ batched: (txt) => appendOutput(txt, 'text-red-400') });
+        await pyodideReady.runPythonAsync(code);
+      } catch (err) {
+        appendOutput(`Error Python: ${err.message}`, 'text-red-400');
+      }
+    }
+
+    function validateJSON(code) {
+      try {
+        const parsed = JSON.parse(code);
+        const count = Array.isArray(parsed) ? `${parsed.length} elementos` : `${Object.keys(parsed || {}).length} propiedades`;
+        appendOutput(`JSON válido ✔ (${count}).`, 'text-emerald-400');
+      } catch (err) {
+        appendOutput(`JSON inválido: ${err.message}`, 'text-red-400');
+      }
+    }
+
+    function analyzeCSS(code) {
+      const blocks = (code.match(/\{[^}]*\}/g) || []).length;
+      const open = (code.match(/\{/g) || []).length;
+      const close = (code.match(/\}/g) || []).length;
+      if (open !== close) {
+        appendOutput(`Advertencia CSS: llaves desbalanceadas ({: ${open}, }: ${close}).`, 'text-amber-400');
+      } else {
+        appendOutput(`CSS válido ✔ — ${blocks} bloque(s) de estilo.`, 'text-emerald-400');
+      }
+    }
+
+    function renderMarkdownPreview(file) {
+      toggleLivePreview(true);
+      const html = file.content
+        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+        .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/gim, '<em>$1</em>')
+        .replace(/`([^`]+)`/gim, '<code style="background:#f1f5f9;padding:2px 5px;border-radius:4px;">$1</code>')
+        .replace(/\n/gim, '<br/>');
+
+      document.getElementById('preview-iframe').srcdoc = `
+        <!DOCTYPE html><html><body style="font-family:Inter,sans-serif;padding:24px;line-height:1.6;color:#0f172a;">
+          ${html}
+        </body></html>
+      `;
+      appendOutput('Vista previa Markdown actualizada.', 'text-emerald-400');
+    }
+
+    function toggleLivePreview(forceState) {
+      const container = document.getElementById('preview-container');
+      state.splitPreview = typeof forceState === 'boolean' ? forceState : !state.splitPreview;
+      container.classList.toggle('hidden', !state.splitPreview);
+      if (state.splitPreview) refreshPreview();
+    }
+
+    function refreshPreview() {
+      const iframe = document.getElementById('preview-iframe');
+      const active = state.files.find(f => f.id === state.activeFileId);
+      const htmlFile = (active && active.name.endsWith('.html'))
+        ? active
+        : state.files.find(f => f.name.endsWith('.html'));
+
+      if (!htmlFile) {
+        iframe.srcdoc = `<body style="font-family:sans-serif;padding:20px;color:#475569;">No hay ningún archivo .html abierto en el espacio de trabajo.</body>`;
+        return;
+      }
+
+      let code = htmlFile.content;
+      state.files.forEach(f => {
+        if (f.name.endsWith('.css')) {
+          code = code.replace(new RegExp(`<link[^>]+href=["']\\.?/?${f.name}["'][^>]*>`, 'gi'), `<style>${f.content}</style>`);
+        } else if (f.name.endsWith('.js')) {
+          code = code.replace(new RegExp(`<script[^>]+src=["']\\.?/?${f.name}["'][^>]*><\\/script>`, 'gi'), `<script>${f.content}<\/script>`);
+        }
+      });
+
+      iframe.srcdoc = code;
+    }
+
+    function formatOutputArg(val) {
+      if (typeof val === 'object' && val !== null) {
+        try { return JSON.stringify(val); } catch (e) { return String(val); }
+      }
+      return String(val);
+    }
+
+    function appendOutput(text, colorClass = 'text-slate-200') {
+      const out = document.getElementById('panel-output');
+      const line = document.createElement('div');
+      line.className = colorClass + ' whitespace-pre-wrap break-words';
+      line.textContent = text;
+      out.appendChild(line);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    /* ==========================================================================
+       7. TERMINAL, BÚSQUEDA, GIT, EXTENSIONES Y COMANDOS
+       ========================================================================== */
+    function renderTerminalHistory() {
+      const out = document.getElementById('terminal-output');
+      out.innerHTML = '';
+      state.terminalHistory.forEach(line => {
+        const div = document.createElement('div');
+        div.className = 'text-slate-300';
+        div.textContent = line;
+        out.appendChild(div);
+      });
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function handleTerminalCommand(e) {
+      if (e.key !== 'Enter') return;
+      const input = e.target;
+      const raw = input.value.trim();
+      input.value = '';
+      if (!raw) return;
+
+      state.terminalHistory.push(`novacode@ide:~$ ${raw}`);
+      const [cmd, ...args] = raw.split(' ');
+
+      if (cmd === 'help') {
+        state.terminalHistory.push('Comandos: help, ls, cat <archivo>, node <archivo.js>, clear');
+      } else if (cmd === 'ls') {
+        const list = [...state.folders.map(f => f + '/'), ...state.files.map(f => f.folder ? `${f.folder}/${f.name}` : f.name)];
+        state.terminalHistory.push(list.length ? list.join('   ') : '(directorio vacío)');
+      } else if (cmd === 'cat' && args[0]) {
+        const f = state.files.find(item => item.name === args[0] || `${item.folder}/${item.name}` === args[0]);
+        state.terminalHistory.push(f ? f.content : `No existe: ${args[0]}`);
+      } else if (cmd === 'node' && args[0]) {
+        const f = state.files.find(item => item.name === args[0] || `${item.folder}/${item.name}` === args[0]);
+        if (f) {
+          selectBottomTab('output');
+          executeJavaScript(f.content);
+        } else {
+          state.terminalHistory.push(`Archivo no encontrado: ${args[0]}`);
+        }
+      } else if (cmd === 'clear') {
+        state.terminalHistory = [];
+      } else {
+        state.terminalHistory.push(`Comando no reconocido: ${cmd}`);
+      }
+
+      renderTerminalHistory();
+    }
+
+    function performGlobalSearch() {
+      const q = document.getElementById('global-search-input').value.toLowerCase();
+      const box = document.getElementById('global-search-results');
+      box.innerHTML = '';
+      if (!q) return;
+
+      state.files.forEach(f => {
+        if (f.name.toLowerCase().includes(q) || f.content.toLowerCase().includes(q)) {
+          const item = document.createElement('div');
+          item.className = 'p-1.5 rounded hover:bg-white/10 cursor-pointer flex items-center space-x-1.5';
+          item.onclick = () => openFile(f.id);
+          item.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5 text-cyan-400"></i><span>${f.folder ? f.folder + '/' : ''}${f.name}</span>`;
+          box.appendChild(item);
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function updateGitBadges() {
+      const pending = state.files.filter(f => f.modified);
+      const badge = document.getElementById('git-badge');
+      const countEl = document.getElementById('git-pending-count');
+      const listEl = document.getElementById('git-pending-list');
+      const histEl = document.getElementById('git-history-list');
+
+      if (pending.length > 0) {
+        badge.classList.remove('hidden');
+        badge.textContent = pending.length;
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      countEl.textContent = pending.length;
+      listEl.innerHTML = pending.length
+        ? pending.map(f => `<div class="px-2 py-1 rounded bg-white/5 flex justify-between"><span>${f.name}</span><span class="text-amber-400 font-bold">M</span></div>`).join('')
+        : '<div class="opacity-60">Sin cambios pendientes</div>';
+
+      histEl.innerHTML = state.gitCommits.length
+        ? state.gitCommits.map(c => `<div class="p-2 rounded bg-white/5"><div class="font-medium">${c.msg}</div><div class="text-[10px] opacity-60">${c.date}</div></div>`).join('')
+        : '<div class="opacity-60">Aún no hay commits</div>';
+    }
+
+    function commitChanges() {
+      const input = document.getElementById('git-commit-msg');
+      const msg = input.value.trim();
+      if (!msg) {
+        showToast('Escribe un mensaje de commit.');
+        return;
+      }
+      state.files.forEach(f => f.modified = false);
+      state.gitCommits.unshift({ msg, date: new Date().toLocaleString() });
+      input.value = '';
+      renderTabs();
+      renderFileTree();
+      updateGitBadges();
+      saveWorkspaceToStorage();
+      showToast('Cambios confirmados (Commit).');
+    }
+
+    function renderExtensions() {
+      const list = document.getElementById('extensions-list');
+      list.innerHTML = state.extensions.map(ext => `
+        <div class="p-2.5 rounded-lg border space-y-1" style="border-color: var(--border-color); background-color: var(--bg-editor);">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold" style="color: var(--text-bright);">${ext.name}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">Activa</span>
+          </div>
+          <p class="text-[11px] opacity-75">${ext.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    /* ==========================================================================
+       8. NAVEGACIÓN UI, MENÚS, PALETA DE COMANDOS Y RESIZERS
+       ========================================================================== */
+    function selectActivityView(view) {
+      ['explorer', 'search', 'git', 'extensions'].forEach(v => {
+        const viewEl = document.getElementById(`view-${v}`);
+        const actBtn = document.getElementById(`act-${v}`);
+        if (viewEl) {
+          viewEl.classList.toggle('hidden', v !== view);
+          viewEl.classList.toggle('flex', v === view);
+        }
+        if (actBtn) {
+          actBtn.classList.toggle('text-cyan-400', v === view);
+          actBtn.classList.toggle('bg-white/10', v === view);
+          actBtn.style.color = v === view ? '' : 'var(--text-muted)';
+        }
+      });
+      document.getElementById('sidebar').classList.remove('hidden');
+      if (view === 'extensions') renderExtensions();
+    }
+
+    function selectBottomTab(tab) {
+      const isOut = tab === 'output';
+      document.getElementById('panel-output').classList.toggle('hidden', !isOut);
+      document.getElementById('panel-terminal').classList.toggle('hidden', isOut);
+
+      const btnOut = document.getElementById('tab-btn-output');
+      const btnTerm = document.getElementById('tab-btn-terminal');
+      btnOut.classList.toggle('border-cyan-400', isOut);
+      btnOut.classList.toggle('border-transparent', !isOut);
+      btnOut.style.color = isOut ? 'var(--text-bright)' : 'var(--text-muted)';
+
+      btnTerm.classList.toggle('border-cyan-400', !isOut);
+      btnTerm.classList.toggle('border-transparent', isOut);
+      btnTerm.style.color = !isOut ? 'var(--text-bright)' : 'var(--text-muted)';
+
+      if (!isOut) document.getElementById('terminal-input').focus();
+    }
+
+    function clearBottomOutput() {
+      document.getElementById('panel-output').innerHTML = '';
+      state.terminalHistory = [];
+      renderTerminalHistory();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('hidden');
+    }
+
+    function toggleBottomPanel() {
+      document.getElementById('bottom-panel').classList.toggle('hidden');
+    }
+
+    function toggleMinimap() {
+      state.minimap = !state.minimap;
+      if (monacoEditor && !useFallbackEditor) {
+        monacoEditor.updateOptions({ minimap: { enabled: state.minimap } });
+      }
+      saveWorkspaceToStorage();
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      if (theme === 'dark') {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', theme);
+      }
+      if (window.monaco && !useFallbackEditor) {
+        monaco.editor.setTheme(getMonacoTheme(theme));
+      }
+      saveWorkspaceToStorage();
+    }
+
+    function editorAction(action) {
+      if (!monacoEditor || useFallbackEditor) return;
+      if (action === 'undo') monacoEditor.trigger('keyboard', 'undo', null);
+      if (action === 'redo') monacoEditor.trigger('keyboard', 'redo', null);
+      if (action === 'find') monacoEditor.getAction('actions.find').run();
+    }
+
+    function formatActiveDocument() {
+      if (monacoEditor && !useFallbackEditor) {
+        monacoEditor.getAction('editor.action.formatDocument').run();
+      }
+    }
+
+    function toggleMenu(id, e) {
+      if (e) e.stopPropagation();
+      const target = document.getElementById(id);
+      const isHidden = target.classList.contains('hidden');
+      closeAllMenus();
+      if (isHidden) target.classList.remove('hidden');
+    }
+
+    function closeAllMenus() {
+      ['menu-archivo', 'menu-editar', 'menu-ver', 'menu-ejecutar'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    }
+
+    document.addEventListener('click', closeAllMenus);
+
+    const COMMANDS = [
+      { label: 'Ejecutar: Ejecutar / Previsualizar archivo activo', shortcut: 'F5', action: () => runSmartAction() },
+      { label: 'Archivo: Nuevo archivo...', shortcut: 'Ctrl+N', action: () => promptCreateFile() },
+      { label: 'Archivo: Nueva carpeta...', shortcut: '', action: () => promptCreateFolder() },
+      { label: 'Archivo: Importar archivo desde PC...', shortcut: '', action: () => triggerLocalFileImport() },
+      { label: 'Archivo: Añadir archivos desde .ZIP...', shortcut: '', action: () => triggerZipFileImport() },
+      { label: 'Archivo: Descargar archivos modificados', shortcut: '', action: () => downloadModifiedFiles() },
+      { label: 'Preferencias: Alternar Auto-descarga al cerrar', shortcut: '', action: () => toggleAutoDownloadOnClose() },
+      { label: 'Archivo: Exportar proyecto (.zip)', shortcut: '', action: () => exportWorkspaceZip() },
+      { label: 'Ver: Alternar Vista Previa dividida', shortcut: '', action: () => toggleLivePreview() },
+      { label: 'Ver: Tema Nova Dark+', shortcut: '', action: () => setTheme('dark') },
+      { label: 'Ver: Tema Monokai', shortcut: '', action: () => setTheme('monokai') },
+      { label: 'Ver: Tema Dracula', shortcut: '', action: () => setTheme('dracula') },
+      { label: 'Ver: Tema Nova Light+', shortcut: '', action: () => setTheme('light') }
+    ];
+
+    function openCommandPalette() {
+      const modal = document.getElementById('command-palette-modal');
+      const input = document.getElementById('command-palette-input');
+      modal.classList.remove('hidden');
+      input.value = '';
+      filterCommands();
+      input.focus();
+    }
+
+    function closeCommandPalette() {
+      document.getElementById('command-palette-modal').classList.add('hidden');
+    }
+
+    function filterCommands() {
+      const q = document.getElementById('command-palette-input').value.toLowerCase();
+      const list = document.getElementById('command-palette-list');
+      list.innerHTML = '';
+
+      COMMANDS.filter(c => c.label.toLowerCase().includes(q)).forEach(cmd => {
+        const row = document.createElement('button');
+        row.className = 'w-full px-3.5 py-2 text-left flex justify-between hover:bg-cyan-600 hover:text-white transition';
+        row.style.color = 'var(--text-main)';
+        row.innerHTML = `<span>${cmd.label}</span><span class="opacity-60">${cmd.shortcut}</span>`;
+        row.onclick = () => {
+          closeCommandPalette();
+          cmd.action();
+        };
+        list.appendChild(row);
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function initResizers() {
+      const sRes = document.getElementById('sidebar-resizer');
+      const sidebar = document.getElementById('sidebar');
+      let resizingS = false;
+
+      sRes.addEventListener('mousedown', () => { resizingS = true; sRes.classList.add('active'); });
+      window.addEventListener('mousemove', (e) => {
+        if (!resizingS) return;
+        const newW = Math.min(Math.max(e.clientX - 48, 170), 460);
+        sidebar.style.width = newW + 'px';
+      });
+      window.addEventListener('mouseup', () => { resizingS = false; sRes.classList.remove('active'); });
+
+      const pRes = document.getElementById('panel-resizer');
+      const panel = document.getElementById('bottom-panel');
+      let resizingP = false;
+
+      pRes.addEventListener('mousedown', () => { resizingP = true; pRes.classList.add('active'); });
+      window.addEventListener('mousemove', (e) => {
+        if (!resizingP) return;
+        const newH = Math.min(Math.max(window.innerHeight - e.clientY - 24, 90), 450);
+        panel.style.height = newH + 'px';
+      });
+      window.addEventListener('mouseup', () => { resizingP = false; pRes.classList.remove('active'); });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F1' || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p')) {
+        e.preventDefault();
+        openCommandPalette();
+      } else if (e.key === 'Escape') {
+        closeCommandPalette();
+        closeAppDialog();
+        closeAllMenus();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveActiveFile();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        promptCreateFile();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebar();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        toggleBottomPanel();
+      } else if (e.key === 'F5') {
+        e.preventDefault();
+        runSmartAction();
+      }
+    });
+
+    /* ==========================================================================
+       9. ARRANQUE DE LA APLICACIÓN
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadWorkspace();
+      if (state.theme !== 'dark') {
+        document.documentElement.setAttribute('data-theme', state.theme);
+      }
+
+      updateAutoDownloadUI();
+      renderFileTree();
+      renderTabs();
+      updateBreadcrumbs();
+      updateGitBadges();
+      updateRunButtonUI();
+      renderTerminalHistory();
+      initResizers();
+      lucide.createIcons();
+      initMonaco();
+    });
+  </script>
+</body>
+</html>
