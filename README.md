@@ -22,6 +22,12 @@ Developed by NovaCode Corp+ using Tauri 2 and Rust for the desktop application, 
 
 NovaCode opens in its own desktop window using the system WebView. The interface is bundled with the application; some editor libraries are loaded from external CDNs.
 
+## Diagram
+
+<p align="left">
+  <img width="420" alt="NovaCode-Diagram" src="https://github.com/user-attachments/assets/73992014-2e3e-46b5-b8e0-1fb446bec4dd" />
+</p>
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
